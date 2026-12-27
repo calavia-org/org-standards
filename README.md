@@ -9,8 +9,8 @@ Central repository for organization-wide development standards, harnesses, and g
 ├── github-harness/
 │   └── AGENTS.md              # Organization-wide GitHub workflow rules
 ├── scripts/
-│   ├── verify-agents.sh       # Validate local AGENTS.md files are in sync
-│   └── sync-to-local.sh       # Sync standards to local development directories
+│   ├── verify-agents.sh       # Validate deployed rules + symlinks + per-repo files
+│   └── sync-to-local.sh       # Deploy standards to ~/.config/calavia-org + symlinks
 ├── templates/
 │   ├── AGENTS.md.template                # Template for new per-repo AGENTS.md files
 │   └── .pre-commit-config.yaml.template  # Canonical pre-commit hook set
@@ -22,15 +22,17 @@ Central repository for organization-wide development standards, harnesses, and g
 
 ### For Development Machines
 
-Run the sync script to install the latest standards:
+Run the deploy script to install the latest standards into the machine's config dir:
 
 ```bash
-./scripts/sync-to-local.sh ~/Development/Github
+./scripts/sync-to-local.sh
 ```
 
 This will:
-1. Copy the base `AGENTS.md` to your development directory
-2. Verify all per-repo AGENTS.md files reference the base
+1. Write the harness to `~/.config/calavia-org/AGENTS.md` (canonical neutral copy)
+2. Symlink each harness's native global rules file to it (`~/.config/opencode/AGENTS.md`, `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`)
+
+Harnesses auto-load their global rules file on every session — no relative paths.
 
 ### For CI/CD
 
@@ -70,6 +72,6 @@ When updating organization-wide rules:
 
 ---
 
-**Last Updated**: 2026-10-11
+**Last Updated**: 2026-12-28
 **Maintained By**: calavia-org
 **Enforced By**: Pre-commit hooks, branch protection, CI checks

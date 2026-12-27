@@ -1,8 +1,10 @@
 # calavia-org Development Harness
 
-> **MANDATORY READ**: This file governs ALL repositories under `~/Development/Github`. Every agent session MUST read this file before starting work in any repository under this directory. Per-repo `AGENTS.md` files provide project-specific details but cannot override these organization-wide constraints.
+> **MANDATORY READ**: This file contains the organization-wide rules for all `calavia-org` repositories. It is developed in [`calavia-org/org-standards`](https://github.com/calavia-org/org-standards) and **deployed** to the machine as the global rules file. Every agent session MUST follow these rules. Per-repo `AGENTS.md` files provide project-specific details but cannot override these organization-wide constraints.
 >
-> **Source of Truth**: This file is maintained in [`calavia-org/org-standards`](https://github.com/calavia-org/org-standards). For updates, sync scripts, and the full manifest of organizational AGENTS.md files, see that repository.
+> **Deployment**: The `calaviaorg.setup` `omo` Ansible role clones this repository and writes this file to `~/.config/calavia-org/AGENTS.md` (the canonical neutral copy), then symlinks each harness's native global rules file to it (`~/.config/opencode/AGENTS.md`, `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, …). OpenCode and other harnesses auto-load their global file on every session, so these rules apply regardless of working directory — no relative `../AGENTS.md` paths.
+>
+> **Source of Truth**: This file is maintained in [`calavia-org/org-standards`](https://github.com/calavia-org/org-standards). For updates, deployment scripts, and the full manifest of organizational AGENTS.md files, see that repository.
 
 ## 1. Governance Principles
 
@@ -196,7 +198,7 @@ Before merging a PR:
 
 All CI/CD workflows MUST be sourced from `calavia-org/workflows-lib` when a reusable workflow exists.
 
-**Repository**: `~/Development/Github/workflows-lib` (or `calavia-org/workflows-lib` on GitHub)
+**Repository**: `calavia-org/workflows-lib` on GitHub
 
 **Available Workflows**:
 
@@ -340,7 +342,7 @@ Each repository has its own `AGENTS.md` with project-specific details:
 - Gotchas and special cases
 
 **Hierarchy**:
-1. This file (`~/Development/Github/AGENTS.md`) — organization-wide rules
+1. The deployed global rules file (`~/.config/calavia-org/AGENTS.md`, symlinked into `~/.config/opencode/AGENTS.md`) — organization-wide rules
 2. Per-repo `AGENTS.md` — project-specific details
 3. Per-repo rules CANNOT override organization rules
 
@@ -414,5 +416,6 @@ If you encounter any of these situations, STOP and escalate:
 ---
 
 **Last Updated**: 2026-12-28
-**Applies To**: All repositories under `~/Development/Github`
+**Applies To**: All `calavia-org` repositories
+**Deployed To**: `~/.config/calavia-org/AGENTS.md` (symlinked into each harness's global rules file)
 **Enforced By**: Pre-commit hooks, branch protection, CI checks

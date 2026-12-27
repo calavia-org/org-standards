@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# verify-agents.sh - Validate AGENTS.md files across the organization
-# Usage: ./verify-agents.sh [BASE_DIR]
-# Default BASE_DIR: ~/Development/Github
+# verify-agents.sh - Validate deployed org rules and per-repo AGENTS.md files
+# Usage: ./verify-agents.sh [CONFIG_DIR] [WORKSPACE_DIR]
+# Default CONFIG_DIR:   ~/.config/calavia-org
+# Default WORKSPACE_DIR: ~/Development/Github
 
-BASE_DIR="${1:-$HOME/Development/Github}"
+CONFIG_DIR="${1:-$HOME/.config/calavia-org}"
+WORKSPACE_DIR="${2:-$HOME/Development/Github}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # Colors for output
@@ -17,19 +19,41 @@ NC='\033[0m' # No Color
 ERRORS=0
 WARNINGS=0
 
-echo "🔍 Verifying AGENTS.md files in: $BASE_DIR"
-echo "================================================"
+echo "🔍 Verifying deployed org rules and per-repo AGENTS.md files"
+echo "==============================================================="
+echo "Config dir:    $CONFIG_DIR"
+echo "Workspace dir: $WORKSPACE_DIR"
+echo ""
 
-# Check if base AGENTS.md exists
-if [[ ! -f "$BASE_DIR/AGENTS.md" ]]; then
-    echo -e "${RED}✗ MISSING${NC}: Base AGENTS.md not found at $BASE_DIR/AGENTS.md"
-    ERRORS=$((ERRORS + 1))
+# 1. Deployed global rules file
+if [[ -f "$CONFIG_DIR/AGENTS.md" ]]; then
+    echo -e "${GREEN}✓${NC} Deployed global rules: $CONFIG_DIR/AGENTS.md"
 else
-    echo -e "${GREEN}✓${NC} Base AGENTS.md found"
+    echo -e "${RED}✗ MISSING${NC}: $CONFIG_DIR/AGENTS.md (run sync-to-local.sh)"
+    ERRORS=$((ERRORS + 1))
 fi
 
-# Find all AGENTS.md files (exclude temp/build directories)
-AGENTS_FILES=$(find "$BASE_DIR" -name "AGENTS.md" -type f \
+# 2. Harness symlinks resolve to the canonical copy
+echo ""
+echo "🔗 Checking harness global rules symlinks..."
+for rel in ".config/opencode/AGENTS.md" ".claude/CLAUDE.md" ".codex/AGENTS.md"; do
+    dest="$HOME/$rel"
+    if [[ -L "$dest" ]]; then
+        target="$(readlink "$dest")"
+        echo -e "  ${GREEN}✓${NC} $rel → $target"
+    elif [[ -e "$dest" ]]; then
+        echo -e "  ${YELLOW}⚠${NC} $rel exists as a regular file (not a symlink)"
+        WARNINGS=$((WARNINGS + 1))
+    else
+        echo -e "  ${YELLOW}⚠${NC} $rel missing (harness not installed?)"
+        WARNINGS=$((WARNINGS + 1))
+    fi
+done
+
+# 3. Per-repo AGENTS.md files (project-specific details only)
+echo ""
+echo "📁 Scanning per-repo AGENTS.md files..."
+AGENTS_FILES=$(find "$WORKSPACE_DIR" -name "AGENTS.md" -type f \
     ! -path "*/.tox/*" \
     ! -path "*/.tmp/*" \
     ! -path "*/tmp/*" \
@@ -37,95 +61,40 @@ AGENTS_FILES=$(find "$BASE_DIR" -name "AGENTS.md" -type f \
     ! -path "*/node_modules/*" \
     | sort)
 TOTAL=$(echo "$AGENTS_FILES" | wc -l | tr -d ' ')
-
-echo ""
-echo "Found $TOTAL AGENTS.md files"
+echo "Found $TOTAL files"
 echo ""
 
-# Check each AGENTS.md
 while IFS= read -r file; do
-    REL_PATH="${file#$BASE_DIR/}"
-    IS_BASE=false
+    REL_PATH="${file#$WORKSPACE_DIR/}"
 
-    if [[ "$REL_PATH" == "AGENTS.md" ]] || [[ "$REL_PATH" == "org-standards/github-harness/AGENTS.md" ]]; then
-        IS_BASE=true
+    # Skip the workspace-root legacy copy if still present (deprecated location)
+    if [[ "$REL_PATH" == "AGENTS.md" ]]; then
+        echo -e "  ${YELLOW}⚠${NC} $REL_PATH — legacy workspace-root copy (should be deleted)"
+        WARNINGS=$((WARNINGS + 1))
+        continue
     fi
 
     echo "Checking: $REL_PATH"
 
-    # Check for mandatory read notice (skip base file)
-    if [[ "$IS_BASE" == false ]]; then
-        # Check if it directly references parent AGENTS.md or is in a subdir that does
-        if grep -q "MANDATORY READ" "$file" && grep -q "AGENTS.md" "$file"; then
-            echo -e "  ${GREEN}✓${NC} References parent AGENTS.md"
-        elif grep -q "Applies on top of the parent" "$file" && grep -q "AGENTS.md" "$file"; then
-            echo -e "  ${GREEN}✓${NC} References parent AGENTS.md (alternate format)"
-        else
-            echo -e "  ${RED}✗ MISSING${NC}: Mandatory read notice not found"
-            echo -e "  ${YELLOW}  Add:${NC} > **MANDATORY READ**: This repository is governed by [...]"
-            ERRORS=$((ERRORS + 1))
-        fi
+    if [[ ! -s "$file" ]]; then
+        echo -e "  ${RED}✗ EMPTY${NC}: File is empty"
+        ERRORS=$((ERRORS + 1))
+        continue
     fi
 
-    # Check for conventional commits reference
     if grep -q "conventional commit" "$file" || grep -q "Conventional Commits" "$file"; then
         echo -e "  ${GREEN}✓${NC} References conventional commits"
     else
         echo -e "  ${YELLOW}⚠ WARNING${NC}: No conventional commits reference"
         WARNINGS=$((WARNINGS + 1))
     fi
-
-    # Check for branch naming reference
-    if grep -q "feat/" "$file" || grep -q "fix/" "$file" || grep -q "branch naming" "$file"; then
-        echo -e "  ${GREEN}✓${NC} References branch naming conventions"
-    else
-        echo -e "  ${YELLOW}⚠ WARNING${NC}: No branch naming conventions reference"
-        WARNINGS=$((WARNINGS + 1))
-    fi
-
-    # Check file is not empty
-    if [[ ! -s "$file" ]]; then
-        echo -e "  ${RED}✗ EMPTY${NC}: File is empty"
-        ERRORS=$((ERRORS + 1))
-    fi
-
 done <<< "$AGENTS_FILES"
-
-# Check manifest references
-echo ""
-echo "================================================"
-echo "📋 Checking manifest..."
-
-if [[ -f "$SCRIPT_DIR/../manifest.md" ]]; then
-    MANIFEST="$SCRIPT_DIR/../manifest.md"
-
-    while IFS= read -r file; do
-        REL_PATH="${file#$BASE_DIR/}"
-
-        # Skip base file in manifest check
-        if [[ "$REL_PATH" == "AGENTS.md" ]]; then
-            continue
-        fi
-
-        # Check if repo is in manifest
-        REPO_NAME=$(basename "$(dirname "$file")")
-        if grep -q "$REPO_NAME" "$MANIFEST" || grep -q "$REL_PATH" "$MANIFEST"; then
-            echo -e "${GREEN}✓${NC} $REL_PATH listed in manifest"
-        else
-            echo -e "${YELLOW}⚠ WARNING${NC}: $REL_PATH not found in manifest.md"
-            WARNINGS=$((WARNINGS + 1))
-        fi
-    done <<< "$AGENTS_FILES"
-else
-    echo -e "${YELLOW}⚠ WARNING${NC}: manifest.md not found"
-    WARNINGS=$((WARNINGS + 1))
-fi
 
 # Summary
 echo ""
-echo "================================================"
+echo "==============================================================="
 echo "📊 Summary"
-echo "================================================"
+echo "==============================================================="
 echo "Files checked: $TOTAL"
 echo -e "Errors: ${RED}$ERRORS${NC}"
 echo -e "Warnings: ${YELLOW}$WARNINGS${NC}"

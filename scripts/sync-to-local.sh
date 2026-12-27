@@ -1,59 +1,72 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# sync-to-local.sh - Sync organization standards to local development directories
-# Usage: ./sync-to-local.sh [TARGET_DIR]
-# Default TARGET_DIR: ~/Development/Github
+# sync-to-local.sh - Deploy organization standards to the machine's config dir
+#
+# Writes the org-wide harness to the neutral config home and symlinks each
+# harness's native global rules file to it, so every harness auto-loads the
+# rules on every session without any relative ../AGENTS.md path.
+#
+# Usage: ./sync-to-local.sh [CONFIG_DIR]
+# Default CONFIG_DIR: ~/.config/calavia-org
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ORG_STANDARDS_DIR="$SCRIPT_DIR/.."
-TARGET_DIR="${1:-$HOME/Development/Github}"
+CONFIG_DIR="${1:-$HOME/.config/calavia-org}"
 
 # Colors for output
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
-BLUE='\033[0;34m'
 NC='\033[0m' # No Color
 
-echo "🔄 Syncing organization standards"
-echo "=================================="
-echo "Source: $ORG_STANDARDS_DIR"
-echo "Target: $TARGET_DIR"
+# Each entry: "harness|native rules file (under $HOME)"
+HARNESS_TARGETS=(
+  "OpenCode|.config/opencode/AGENTS.md"
+  "Claude Code|.claude/CLAUDE.md"
+  "Codex|.codex/AGENTS.md"
+)
+
+echo "🔄 Deploying organization standards"
+echo "===================================="
+echo "Source:    $ORG_STANDARDS_DIR/github-harness/AGENTS.md"
+echo "Config dir: $CONFIG_DIR"
 echo ""
 
-# Ensure target directory exists
-mkdir -p "$TARGET_DIR"
+mkdir -p "$CONFIG_DIR"
 
-# Copy base AGENTS.md
+# 1. Write the canonical neutral copy
 if [[ -f "$ORG_STANDARDS_DIR/github-harness/AGENTS.md" ]]; then
-    echo "📄 Copying base AGENTS.md..."
-    cp "$ORG_STANDARDS_DIR/github-harness/AGENTS.md" "$TARGET_DIR/AGENTS.md"
-    echo -e "${GREEN}✓${NC} Base AGENTS.md synced"
+    echo "📄 Writing $CONFIG_DIR/AGENTS.md ..."
+    cp "$ORG_STANDARDS_DIR/github-harness/AGENTS.md" "$CONFIG_DIR/AGENTS.md"
+    echo -e "${GREEN}✓${NC} Canonical copy written"
 else
     echo "⚠ Source AGENTS.md not found at $ORG_STANDARDS_DIR/github-harness/AGENTS.md"
     exit 1
 fi
 
-# Verify all per-repo AGENTS.md files reference the base
+# 2. Symlink each harness's native global rules file to the canonical copy
 echo ""
-echo "🔍 Verifying per-repo AGENTS.md references..."
+echo "🔗 Symlinking harness global rules files..."
+for entry in "${HARNESS_TARGETS[@]}"; do
+    harness="${entry%%|*}"
+    rel="${entry#*|}"
+    dest="$HOME/$rel"
+    dest_dir="$(dirname "$dest")"
 
-find "$TARGET_DIR" -mindepth 2 -name "AGENTS.md" -type f | while read -r file; do
-    REL_PATH="${file#$TARGET_DIR/}"
+    mkdir -p "$dest_dir"
 
-    if grep -q "MANDATORY READ" "$file" && grep -q "AGENTS.md" "$file"; then
-        echo -e "  ${GREEN}✓${NC} $REL_PATH"
-    else
-        echo -e "  ${YELLOW}⚠${NC} $REL_PATH - missing mandatory read notice"
-        echo "    To fix, add this at the top of the file:"
-        echo '    > **MANDATORY READ**: This repository is governed by [`~/Development/Github/AGENTS.md`](../AGENTS.md) (organization-wide rules). Per-repo rules below provide project-specific details but **cannot override** organization rules.'
+    # Replace any existing regular file (or dangling symlink) atomically
+    if [[ -e "$dest" || -L "$dest" ]] && [[ ! -L "$dest" ]]; then
+        echo -e "  ${YELLOW}⚠${NC} $rel exists as a regular file — skipping (manual migration required)"
+        continue
     fi
+
+    ln -sfn "$CONFIG_DIR/AGENTS.md" "$dest"
+    echo -e "  ${GREEN}✓${NC} $harness → $rel"
 done
 
 echo ""
-echo -e "${GREEN}✅ Sync complete!${NC}"
+echo -e "${GREEN}✅ Deployment complete!${NC}"
 echo ""
-echo "Next steps:"
-echo "  1. Review changes: git diff"
-echo "  2. Commit with: git add AGENTS.md && git commit -m 'chore(standards): sync org-wide AGENTS.md'"
-echo "  3. Push to remote: git push"
+echo "The org-wide rules now auto-load in every harness via its global rules file."
+echo "Repo local copies are untouched; only the deployed config was written."
