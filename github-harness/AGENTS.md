@@ -48,6 +48,33 @@ Every repository in `calavia-org` MUST have these protection rules on `main` and
 
 **Action**: If you encounter a repository without these protections, flag it immediately. Do not proceed with work until protections are verified.
 
+### 1.3 Harness Bot Accounts (Mandatory)
+
+Every agent harness (OpenCode, Codex, Claude Code, Senpi, …) MUST operate under
+its **own dedicated bot account** so that work is attributable to the harness and
+the human can review and approve its own PRs without a second reviewer.
+
+| Action | Bot account | Human account |
+|--------|-------------|---------------|
+| Commit, push, open PRs | ✅ (per-harness bot) | ❌ |
+| Review, approve, merge | ❌ | ✅ (personal) |
+
+Rules:
+
+- Each harness gets its **own** bot account (e.g. `opencode-bot`, `codex-bot`,
+  `claude-code-bot`, `senpi-bot`), each with a distinct fine-grained PAT and SSH
+  key. Never share one bot account across harnesses.
+- Bot accounts get **write** access but **never** approval or merge rights.
+- The human reviews, approves, and merges with their **personal account**
+  (configured as CODEOWNER), which satisfies branch protection's "minimum 1
+  approval" alone.
+- **Never** author commits or push with your personal token/account — doing so
+  is what forces a second human reviewer.
+
+Operational setup (per-harness matrix, PAT scopes, SSH keys, env vars) lives in
+[`calavia-org/agent-context`](https://github.com/calavia-org/agent-context)
+under `docs/tokens.md`. Token **values** stay per-harness and are never committed.
+
 ## 2. Branch Naming Conventions
 
 Use conventional prefixes to enable automation and clarity:
@@ -386,6 +413,6 @@ If you encounter any of these situations, STOP and escalate:
 
 ---
 
-**Last Updated**: 2026-10-11
+**Last Updated**: 2026-12-28
 **Applies To**: All repositories under `~/Development/Github`
 **Enforced By**: Pre-commit hooks, branch protection, CI checks
