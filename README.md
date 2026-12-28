@@ -59,16 +59,14 @@ When updating organization-wide rules:
 
 1. Edit `github-harness/AGENTS.md` in this repo
 2. Open a PR with conventional commit format
-3. After merge, run `./scripts/sync-to-local.sh` on development machines
-4. Update `manifest.md` if new organizational AGENTS.md locations are added
+3. After merge, run `./scripts/sync-to-local.sh` on development machines (or re-run the `omo` role)
 
 ## Related Repositories
 
 | Repository | Purpose |
 |------------|---------|
 | `calavia-org/workflows-lib` | Reusable GitHub Actions workflows |
-| `calavia-org/release-github` | Semantic versioning and release action |
-| `<user>/dotfiles` | Personal development environment configuration |
+| `calavia-org/agent-context` | Org-wide skills, commands, agents, and context payload |
 
 ---
 
