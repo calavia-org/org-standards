@@ -52,30 +52,33 @@ Every repository in `calavia-org` MUST have these protection rules on `main` and
 
 ### 1.3 Harness Bot Accounts (Mandatory)
 
-Every agent harness (OpenCode, Codex, Claude Code, Senpi, …) MUST operate under
-its **own dedicated bot account** so that work is attributable to the harness and
-the human can review and approve its own PRs without a second reviewer.
+All agent work in `calavia-org` is committed and pushed under a **single shared
+bot account** so that it is clearly attributable to automation and the human can
+review and approve its PRs without a second reviewer.
 
 | Action | Bot account | Human account |
 |--------|-------------|---------------|
-| Commit, push, open PRs | ✅ (per-harness bot) | ❌ |
+| Commit, push, open PRs | ✅ (shared bot) | ❌ |
 | Review, approve, merge | ❌ | ✅ (personal) |
 
 Rules:
 
-- Each harness gets its **own** bot account (e.g. `opencode-bot`, `codex-bot`,
-  `claude-code-bot`, `senpi-bot`), each with a distinct fine-grained PAT and SSH
-  key. Never share one bot account across harnesses.
-- Bot accounts get **write** access but **never** approval or merge rights.
+- One shared bot account (currently `opencode-bot-calavia-org`) is **reused
+  across every harness** — OpenCode, Codex, Claude Code, Senpi, and anything
+  future — with a single fine-grained PAT and SSH key.
+- The bot gets **write** access (org-wide base permission) but **never**
+  approval or merge rights.
 - The human reviews, approves, and merges with their **personal account**
   (configured as CODEOWNER), which satisfies branch protection's "minimum 1
   approval" alone.
 - **Never** author commits or push with your personal token/account — doing so
   is what forces a second human reviewer.
 
-Operational setup (per-harness matrix, PAT scopes, SSH keys, env vars) lives in
-[`calavia-org/agent-context`](https://github.com/calavia-org/agent-context)
-under `docs/tokens.md`. Token **values** stay per-harness and are never committed.
+Operational setup (PAT scopes, SSH key, git conditional-include, env vars) lives
+in [`calavia-org/agent-context`](https://github.com/calavia-org/agent-context)
+under `docs/tokens.md`, and the reproducible git identity/ssh wiring is provided
+by the `git` role in `calavia-org/ansible-collection-setup` (`git_bot_enable`).
+Token **values** are never committed.
 
 ## 2. Branch Naming Conventions
 
