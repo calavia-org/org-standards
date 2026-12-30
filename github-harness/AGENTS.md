@@ -73,6 +73,11 @@ Rules:
   approval" alone.
 - **Never** author commits or push with your personal token/account — doing so
   is what forces a second human reviewer.
+- **Never use the `gh` CLI to interact with GitHub.** All GitHub operations
+  (issues, PRs, reviews, merges) go through the GitHub MCP server (`github_bot`
+  for authoring, `github_human` for review/approve/merge), configured in
+  `~/.config/opencode/opencode.json`. `gh` is denied by the OpenCode permission
+  config (`permission.bash["gh *"] = "deny"`).
 
 Operational setup (PAT scopes, SSH key, git conditional-include, env vars) lives
 in [`calavia-org/agent-context`](https://github.com/calavia-org/agent-context)
