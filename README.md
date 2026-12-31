@@ -8,9 +8,6 @@ Central repository for organization-wide development standards, harnesses, and g
 .
 ├── github-harness/
 │   └── AGENTS.md              # Organization-wide GitHub workflow rules
-├── scripts/
-│   ├── verify-agents.sh       # Validate local AGENTS.md files are in sync
-│   └── sync-to-local.sh       # Sync standards to local development directories
 ├── templates/
 │   ├── AGENTS.md.template                # Template for new per-repo AGENTS.md files
 │   └── .pre-commit-config.yaml.template  # Canonical pre-commit hook set
@@ -22,15 +19,7 @@ Central repository for organization-wide development standards, harnesses, and g
 
 ### For Development Machines
 
-Run the sync script to install the latest standards:
-
-```bash
-./scripts/sync-to-local.sh ~/Development/Github
-```
-
-This will:
-1. Copy the base `AGENTS.md` to your development directory
-2. Verify all per-repo AGENTS.md files reference the base
+Local governance rules are distributed by the `calaviaorg.setup.omo` role in `calavia-org/ansible-collection-setup`. After merging a rules change here, re-run that role to sync `~/.cache/org-standards` and update `~/.config/calavia-org/AGENTS.md` (symlinked into `~/.config/opencode/AGENTS.md`, `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`).
 
 ### For CI/CD
 
@@ -57,7 +46,7 @@ When updating organization-wide rules:
 
 1. Edit `github-harness/AGENTS.md` in this repo
 2. Open a PR with conventional commit format
-3. After merge, run `./scripts/sync-to-local.sh` on development machines
+3. After merge, re-run the `calaviaorg.setup.omo` role on development machines to distribute the updated rules
 4. Update `manifest.md` if new organizational AGENTS.md locations are added
 
 ## Related Repositories
@@ -70,6 +59,6 @@ When updating organization-wide rules:
 
 ---
 
-**Last Updated**: 2026-10-11
+**Last Updated**: 2026-12-31
 **Maintained By**: calavia-org
 **Enforced By**: Pre-commit hooks, branch protection, CI checks
