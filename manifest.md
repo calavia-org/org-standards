@@ -62,15 +62,19 @@ When creating a new organizational AGENTS.md:
 
 1. Add it to the appropriate table above
 2. Update the hierarchy diagram
-3. Run `./scripts/verify-agents.sh` to validate
+3. Verify the entry matches the repository layout
 4. Commit with `docs(manifest): add <name> to AGENTS.md registry`
+
+## Local Distribution
+
+Canonical `github-harness/AGENTS.md` is distributed by the `calaviaorg.setup.omo` role in `calavia-org/ansible-collection-setup`:
+
+- `~/.cache/org-standards` — clone of this repository used by the role
+- `~/.config/calavia-org/AGENTS.md` — canonical local copy
+- `~/.config/opencode/AGENTS.md`, `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md` — symlinks to the canonical copy
+
+`~/Development/Github/AGENTS.md` is an optional local copy; harnesses load the symlinks above, so it is not required for rule distribution.
 
 ## Checking Consistency
 
-```bash
-# Validate all AGENTS.md files are in sync
-./scripts/verify-agents.sh ~/Development/Github
-
-# Sync latest standards to local directories
-./scripts/sync-to-local.sh ~/Development/Github
-```
+Compare per-repo AGENTS.md files against the registry above and verify mandatory read notices. To refresh the canonical local copy, re-run the `calaviaorg.setup.omo` role.
