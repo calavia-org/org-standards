@@ -327,6 +327,7 @@ When working in any `calavia-org` repository:
 2. Read the per-repo `AGENTS.md`
 3. Check current branch (`git branch --show-current`)
 4. If on `main`/`master`, create a feature branch immediately
+5. **Trigger `github-workflow` before any development work.** When the user asks to develop, implement, add, create, or change a feature, fix, skill, command, or agent: follow `skills/github-workflow/SKILL.md` end-to-end (`/issue` spec -> branch -> implement -> `/commit` -> `/push` -> `/pr` with `Closes #n`). **No implementation before the spec issue exists.** This applies equally to skills, commands, and agents — not only application code.
 
 ### 9.2 During Work
 
